@@ -2,6 +2,7 @@
 #include "../../../Include/RmlUi/Core/ComputedValues.h"
 #include "../../../Include/RmlUi/Core/Math.h"
 #include "FontFace.h"
+#include "FreeTypeInterface.h"
 #include <limits.h>
 
 namespace Rml {
@@ -55,6 +56,7 @@ auto FontFamily::AddFace(FontFaceHandleFreetype ft_face, Style::FontStyle style,
 	{
 		if (face.face->GetStyle() == style && face.face->GetWeight() == weight)
 		{
+			FreeType::ReleaseFace(ft_face);
 			return {FontProvider::FontFaceLoadResult::Duplicate, nullptr};
 		}
 	}

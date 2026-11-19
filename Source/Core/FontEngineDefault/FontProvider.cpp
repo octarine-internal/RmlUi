@@ -217,7 +217,10 @@ auto FontProvider::AddFace(FontFaceHandleFreetype face, const String& family, St
 	UniquePtr<byte[]> face_memory) -> FontFaceLoadResult
 {
 	if (family.empty() || weight == Style::FontWeight::Auto)
+	{
+		FreeType::ReleaseFace(face);
 		return FontFaceLoadResult::Error;
+	}
 
 	String family_lower = StringUtilities::ToLower(family);
 	FontFamily* font_family = nullptr;

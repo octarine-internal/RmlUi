@@ -25,8 +25,8 @@ public:
 	/// @return A valid handle if a matching (or closely matching) font face was found, nullptr otherwise.
 	FontFaceHandleDefault* GetFaceHandle(Style::FontStyle style, Style::FontWeight weight, int size);
 
-	/// Adds a new face to the family.
-	/// @param[in] ft_face The previously loaded FreeType face.
+	/// Adds a new face to the family. A face the family already has in that style and weight is released.
+	/// @param[in] ft_face The previously loaded FreeType face, which the family takes ownership of.
 	/// @param[in] style The style of the new face.
 	/// @param[in] weight The weight of the new face.
 	/// @param[in] face_memory Optionally pass ownership of the face's memory to the face itself, automatically releasing it on destruction.
