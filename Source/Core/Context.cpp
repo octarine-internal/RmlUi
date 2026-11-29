@@ -1240,14 +1240,47 @@ bool Context::OnFocusChange(Element* new_focus, bool focus_visible)
 		element = element->GetParentNode();
 	}
 
-	// Send out blur/focus events.
+	// Send out blur/focus events. Their listeners may remove elements, the new focus or its ancestors among them, and a
+	// removed element is freed with no detach to come: one taken as the focus, or one left in the new chain, is later
+	// read freed (Octarine crash groups 6117, 6915, 6962)
+	const ObserverPtr<Element> new_focus_observer = new_focus->GetObserverPtr();
+	const ObserverPtr<Element> old_focus_observer = old_focus ? old_focus->GetObserverPtr() : ObserverPtr<Element>();
+	const auto in_context = [this](Element* candidate) {
+		for (Element* ancestor = candidate; ancestor; ancestor = ancestor->GetParentNode())
+			if (ancestor == root.get())
+				return true;
+		return false;
+	};
+	const auto drop_removed_old_focus = [&]() {
+		if (focus == old_focus && old_focus && (!old_focus_observer || !in_context(old_focus)))
+			focus = nullptr;
+	};
+
 	Dictionary parameters;
+	uint64_t detach_count_before = detach_count;
 	SendEvents(old_chain, new_chain, EventId::Blur, parameters);
+	if (detach_count != detach_count_before)
+	{
+		if (!new_focus_observer || !in_context(new_focus))
+		{
+			drop_removed_old_focus();
+			return false;
+		}
+		new_chain.clear();
+		for (element = new_focus; element; element = element->GetParentNode())
+			new_chain.insert(element);
+	}
 
 	if (focus_visible)
 		parameters["focus_visible"] = true;
 
+	detach_count_before = detach_count;
 	SendEvents(new_chain, old_chain, EventId::Focus, parameters);
+	if (detach_count != detach_count_before && (!new_focus_observer || !in_context(new_focus)))
+	{
+		drop_removed_old_focus();
+		return false;
+	}
 
 	focus = new_focus;
 
