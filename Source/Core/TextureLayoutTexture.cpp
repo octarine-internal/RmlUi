@@ -22,7 +22,7 @@ int TextureLayoutTexture::Generate(TextureLayout& layout, int maximum_dimensions
 	// required by the remaining rectangles to place, square-root it to get the dimensions of the
 	// smallest texture necessary (under optimal circumstances) and round it up to the nearest
 	// power of two.
-	int square_pixels = 0;
+	int64_t square_pixels = 0;
 	int unplaced_rectangles = 0;
 	for (int i = 0; i < layout.GetNumRectangles(); ++i)
 	{
@@ -33,12 +33,15 @@ int TextureLayoutTexture::Generate(TextureLayout& layout, int maximum_dimensions
 			int x = rectangle.GetDimensions().x + 1;
 			int y = rectangle.GetDimensions().y + 1;
 
-			square_pixels += x * y;
+			square_pixels += int64_t(Math::Max(x, 1)) * Math::Max(y, 1);
 			++unplaced_rectangles;
 		}
 	}
 
-	int texture_width = int(Math::SquareRoot((float)square_pixels));
+	// At least 1 and at most the largest texture: from a width of 0 (ToPowerOfTwo(0) is 0, and a sum that
+	// overflowed int gave 0 too) the retry below never grows the texture and loops for ever.
+	const float side = Math::SquareRoot((float)square_pixels);
+	const int texture_width = side >= float(maximum_dimensions) ? maximum_dimensions : Math::Max(int(side), 1);
 
 	dimensions.y = Math::ToPowerOfTwo(texture_width);
 	dimensions.x = dimensions.y >> 1;

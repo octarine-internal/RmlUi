@@ -33,6 +33,12 @@ bool FontFaceHandleDefault::Initialize(FontFaceHandleFreetype face, int font_siz
 
 	RMLUI_ASSERTMSG(layer_configurations.empty(), "Initialize must only be called once.");
 
+	// A size that is no length in pixels (a NaN or out-of-range font-size cast to int, INT_MIN) gives glyph
+	// metrics that overflow, and no glyph of a size past the largest texture could be drawn anyway.
+	constexpr int max_font_size = 4096;
+	if (font_size < 0 || font_size > max_font_size)
+		return false;
+
 	if (!FreeType::InitialiseFaceHandle(ft_face, font_size, glyphs, metrics, load_default_glyphs))
 		return false;
 
