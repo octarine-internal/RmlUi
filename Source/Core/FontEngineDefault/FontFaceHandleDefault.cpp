@@ -1,4 +1,5 @@
 #include "FontFaceHandleDefault.h"
+#include "../../../Include/RmlUi/Core/Log.h"
 #include "../../../Include/RmlUi/Core/Profiling.h"
 #include "../../../Include/RmlUi/Core/StringUtilities.h"
 #include "../../../Include/RmlUi/Core/StyleTypes.h"
@@ -7,6 +8,7 @@
 #include "FontProvider.h"
 #include "FreeTypeInterface.h"
 #include <algorithm>
+#include <chrono>
 #include <numeric>
 
 namespace Rml {
@@ -34,13 +36,34 @@ bool FontFaceHandleDefault::Initialize(FontFaceHandleFreetype face, int font_siz
 	RMLUI_ASSERTMSG(layer_configurations.empty(), "Initialize must only be called once.");
 
 	// A size that is no length in pixels (a NaN or out-of-range font-size cast to int, INT_MIN) gives glyph
-	// metrics that overflow, and no glyph of a size past the largest texture could be drawn anyway.
-	constexpr int max_font_size = 4096;
-	if (font_size < 0 || font_size > max_font_size)
+	// metrics that overflow. A size past any UI's text is clamped: its default glyphs are rendered and packed
+	// here, on the thread that lays the document out, and a few thousand pixels of them take seconds.
+	constexpr int max_font_size = 512;
+	if (font_size < 0)
+	{
+#ifdef BETA
+		Log::Message(Log::LT_WARNING, "Font size %d rejected", font_size);
+#endif
 		return false;
+	}
+	if (font_size > max_font_size)
+	{
+#ifdef BETA
+		Log::Message(Log::LT_WARNING, "Font size %d clamped to %d", font_size, max_font_size);
+#endif
+		font_size = max_font_size;
+	}
 
+#ifdef BETA
+	const auto began = std::chrono::steady_clock::now();
+#endif
 	if (!FreeType::InitialiseFaceHandle(ft_face, font_size, glyphs, metrics, load_default_glyphs))
 		return false;
+#ifdef BETA
+	const double took_ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - began).count();
+	if (took_ms >= 50.)
+		Log::Message(Log::LT_WARNING, "Font size %d face took %.0f ms", font_size, took_ms);
+#endif
 
 	has_kerning = FreeType::HasKerning(ft_face);
 	FillKerningPairCache();
