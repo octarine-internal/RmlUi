@@ -74,6 +74,8 @@ public:
 	Geometry MakeGeometry(Mesh&& mesh);
 
 	Texture LoadTexture(const String& source, const String& document_path = String());
+	/// Loads a texture on first use and releases it with its owner, without adding the source to the file cache.
+	CallbackTexture LoadUncachedTexture(const String& source, const String& document_path = String());
 	CallbackTexture MakeCallbackTexture(CallbackTextureFunction callback);
 	/// The render interface's handle of a texture of this render manager, loading or generating it on first use; zero when that
 	/// fails. For elements that draw through the render interface directly.

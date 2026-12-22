@@ -132,6 +132,45 @@ TEST_CASE("core.texture_source_list")
 	TestsShell::ShutdownShell();
 }
 
+TEST_CASE("core.uncached_image_lifetime")
+{
+	TestsRenderInterface* render_interface = TestsShell::GetTestsRenderInterface();
+	if (!render_interface)
+		return;
+
+	const auto& counters = render_interface->GetCounters();
+	Context* context = TestsShell::GetContext();
+	ElementDocument* document = context->LoadDocumentFromMemory(R"(<rml><head/><body><img src="first" cache="none"/></body></rml>)");
+	REQUIRE(document);
+
+	document->Show();
+	context->Update();
+	context->Render();
+
+	Element* image = document->GetFirstChild();
+	REQUIRE(image);
+	CHECK(image->GetClientWidth() == 512);
+	CHECK(counters.load_texture == 1);
+	CHECK(counters.release_texture == 0);
+	CHECK(Rml::GetTextureSourceList().empty());
+
+	image->SetAttribute("src", "second");
+	context->Update();
+	context->Render();
+
+	CHECK(counters.load_texture == 2);
+	CHECK(counters.release_texture == 1);
+	CHECK(Rml::GetTextureSourceList().empty());
+
+	document->SetInnerRML("");
+	context->Update();
+
+	CHECK(counters.release_texture == 2);
+
+	document->Close();
+	TestsShell::ShutdownShell();
+}
+
 TEST_CASE("core.load_texture_only_when_visible")
 {
 	TestsRenderInterface* render_interface = TestsShell::GetTestsRenderInterface();

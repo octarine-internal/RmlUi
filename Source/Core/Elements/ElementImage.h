@@ -1,5 +1,6 @@
 #pragma once
 
+#include "../../../Include/RmlUi/Core/CallbackTexture.h"
 #include "../../../Include/RmlUi/Core/Element.h"
 #include "../../../Include/RmlUi/Core/Geometry.h"
 #include "../../../Include/RmlUi/Core/Header.h"
@@ -13,6 +14,8 @@ namespace Rml {
 
     The 'src' attribute is used to specify an image url. If instead the `sprite` attribute is set,
     it will load a sprite and ignore the `src` and `rect` attributes.
+
+    Set 'cache' to 'none' for short-lived sources. The element then owns its texture until the source changes or the element is destroyed.
 
     The 'rect' attribute takes four space-separated	integer values, specifying a rectangle
     using 'x y width height' in pixel coordinates inside the image. No clamping to the
@@ -79,6 +82,7 @@ private:
 	void UpdateRect();
 
 	// The texture this element is rendering from.
+	CallbackTexture owned_texture;
 	Texture texture;
 	// True if we need to refetch the texture's source from the element's attributes.
 	bool texture_dirty;

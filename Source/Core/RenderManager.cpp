@@ -72,15 +72,32 @@ Geometry RenderManager::MakeGeometry(Mesh&& mesh)
 	return Geometry(this, InsertGeometry(std::move(mesh)));
 }
 
+static String ResolveTexturePath(const String& source, const String& document_path)
+{
+	if (!source.empty() && source[0] == '?')
+		return source;
+
+	String path;
+	GetSystemInterface()->JoinPath(path, StringUtilities::Replace(document_path, '|', ':'), source);
+	return path;
+}
+
 Texture RenderManager::LoadTexture(const String& source, const String& document_path)
 {
-	String path;
-	if (source.size() > 0 && source[0] == '?')
-		path = source;
-	else
-		GetSystemInterface()->JoinPath(path, StringUtilities::Replace(document_path, '|', ':'), source);
+	return Texture(this, texture_database->file_database.InsertTexture(ResolveTexturePath(source, document_path)));
+}
 
-	return Texture(this, texture_database->file_database.InsertTexture(path));
+CallbackTexture RenderManager::LoadUncachedTexture(const String& source, const String& document_path)
+{
+	return MakeCallbackTexture([this, path = ResolveTexturePath(source, document_path)](const CallbackTextureInterface& output) {
+		Vector2i dimensions;
+		TextureHandle handle = render_interface->LoadTexture(dimensions, path);
+		if (!handle)
+			return false;
+
+		output.SetTextureHandle(handle, dimensions);
+		return true;
+	});
 }
 
 CallbackTexture RenderManager::MakeCallbackTexture(CallbackTextureFunction callback)

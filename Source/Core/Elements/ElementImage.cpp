@@ -93,7 +93,8 @@ void ElementImage::OnAttributeChange(const ElementAttributes& changed_attributes
 
 	// Check for a changed 'src' attribute. If this changes, the old texture handle is released,
 	// forcing a reload when the layout is regenerated.
-	if (changed_attributes.find("src") != changed_attributes.end() || changed_attributes.find("sprite") != changed_attributes.end())
+	if (changed_attributes.find("src") != changed_attributes.end() || changed_attributes.find("sprite") != changed_attributes.end() ||
+		changed_attributes.find("cache") != changed_attributes.end())
 	{
 		texture_dirty = true;
 		dirty_layout = true;
@@ -190,6 +191,7 @@ void ElementImage::GenerateGeometry()
 
 bool ElementImage::LoadTexture()
 {
+	owned_texture.Release();
 	texture_dirty = false;
 	geometry_dirty = true;
 	dimensions_scale = 1.0f;
@@ -250,7 +252,13 @@ bool ElementImage::LoadTexture()
 		if (ElementDocument* document = GetOwnerDocument())
 			source_url.SetURL(document->GetSourceURL());
 
-		texture = render_manager->LoadTexture(source_name, source_url.GetPath());
+		if (GetAttribute<String>("cache", "") == "none")
+		{
+			owned_texture = render_manager->LoadUncachedTexture(source_name, source_url.GetPath());
+			texture = owned_texture;
+		}
+		else
+			texture = render_manager->LoadTexture(source_name, source_url.GetPath());
 
 		dimensions_scale = dp_ratio;
 	}
