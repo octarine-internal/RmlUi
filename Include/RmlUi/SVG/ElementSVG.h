@@ -30,6 +30,10 @@ public:
 	void SetInnerRML(const String& rml) override;
 
 protected:
+	/// Waits for the dimensions of an SVG that is still being loaded.
+	void OnUpdate() override;
+	bool UpdatesEveryFrame() const override;
+
 	/// Renders the image.
 	void OnRender() override;
 
@@ -45,12 +49,14 @@ protected:
 	void OnPropertyChange(const PropertyIdSet& changed_properties) override;
 
 private:
-	/// Generate unique internal ids for SVG elements using inline SVG.
-	static unsigned long internal_id_counter;
-
 	String svg_data;
 	bool svg_dirty = false;
 
+	// True if the layout used the dimensions before the SVG was loaded.
+	bool awaiting_dimensions = false;
+
 	SharedPtr<SVG::SVGData> handle;
+	// The last SVG that could be rendered, used until the current one is ready.
+	SharedPtr<SVG::SVGData> previous_handle;
 };
 } // namespace Rml

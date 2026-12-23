@@ -47,5 +47,15 @@ namespace SVG {
 		RegisterPlugin(new SVGPlugin);
 	}
 
+	void Update()
+	{
+		SVGCache::Update();
+	}
+
+	void ReleaseUnused()
+	{
+		SVGCache::ReleaseUnused();
+	}
+
 } // namespace SVG
 } // namespace Rml

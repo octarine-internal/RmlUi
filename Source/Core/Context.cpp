@@ -16,6 +16,9 @@
 #include "PluginRegistry.h"
 #include "ScrollController.h"
 #include "StreamFile.h"
+#ifdef RMLUI_SVG_PLUGIN
+	#include "../SVG/SVGPlugin.h"
+#endif
 #include <algorithm>
 #include <clocale>
 #include <iterator>
@@ -184,6 +187,10 @@ bool Context::Update()
 	DebugVerifyLocaleSetting();
 
 	next_update_timeout = std::numeric_limits<double>::infinity();
+
+#ifdef RMLUI_SVG_PLUGIN
+	SVG::Update();
+#endif
 
 	if (scroll_controller->Update(mouse_position, density_independent_pixel_ratio))
 		RequestNextUpdate(0);

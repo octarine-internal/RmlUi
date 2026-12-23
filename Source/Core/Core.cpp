@@ -456,6 +456,9 @@ void ReleaseRenderManagers()
 	auto& render_managers = core_data->render_managers;
 
 	ReleaseFontResources();
+#ifdef RMLUI_SVG_PLUGIN
+	SVG::ReleaseUnused();
+#endif
 
 	for (auto it = render_managers.begin(); it != render_managers.end();)
 	{

@@ -39,7 +39,8 @@ private:
 /**
     Interface for generating a texture through the callback texture function.
 
-    The client should submit a texture using one of the Generate/Save/Set functions exactly once during the callback.
+    The client should submit a texture using one of the Generate/Save/Set functions at most once during the callback. If the callback returns true
+    without submitting one, then it is called again the next time the texture is needed.
  */
 class RMLUICORE_API CallbackTextureInterface {
 public:

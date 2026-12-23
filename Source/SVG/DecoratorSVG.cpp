@@ -17,7 +17,7 @@ namespace SVG {
 
 	DecoratorDataHandle DecoratorSVG::GenerateElementData(Element* element, BoxArea paint_area) const
 	{
-		SharedPtr<SVGData> handle = SVGCache::GetHandle(source_path, source_path, SVGCache::File, element, crop_to_content, paint_area);
+		SharedPtr<SVGData> handle = SVGCache::GetHandle(source_path, SVGCache::File, element, crop_to_content, paint_area);
 		if (!handle)
 			return {};
 
@@ -39,7 +39,7 @@ namespace SVG {
 	{
 		Data* data = reinterpret_cast<Data*>(element_data);
 		RMLUI_ASSERT(data && data->handle);
-		data->handle->geometry.Render(element->GetAbsoluteOffset(data->paint_area), data->handle->texture);
+		data->handle->Render(element->GetAbsoluteOffset(data->paint_area));
 	}
 
 	DecoratorSVGInstancer::DecoratorSVGInstancer()

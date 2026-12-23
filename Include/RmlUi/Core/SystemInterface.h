@@ -41,6 +41,12 @@ public:
 	/// @return True to continue execution, false to break into the debugger.
 	virtual bool LogMessage(Log::Type type, const String& message);
 
+	/// Run a task that loads or generates a resource. The default implementation runs it immediately.
+	/// @param[in] task The task to run. It may be run later on another thread, or never if RmlUi is being shut down.
+	/// @note Tasks must be run in the order they are submitted, and only one at a time. They call the file interface, thus no task may be running
+	/// when that is destroyed.
+	virtual void RunTask(Function<void()> task);
+
 	/// Set mouse cursor.
 	/// @param[in] cursor_name Cursor name to activate.
 	virtual void SetMouseCursor(const String& cursor_name);

@@ -30,6 +30,11 @@ bool SystemInterface::LogMessage(Log::Type type, const String& message)
 	return LogDefault::LogMessage(type, message);
 }
 
+void SystemInterface::RunTask(Function<void()> task)
+{
+	task();
+}
+
 void SystemInterface::SetMouseCursor(const String& /*cursor_name*/) {}
 
 void SystemInterface::SetClipboardText(const String& text)

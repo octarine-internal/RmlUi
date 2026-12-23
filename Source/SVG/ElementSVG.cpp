@@ -1,32 +1,45 @@
 #include "../../Include/RmlUi/SVG/ElementSVG.h"
+#include "../../Include/RmlUi/Core/ComputedValues.h"
 #include "../../Include/RmlUi/Core/ElementUtilities.h"
 #include "../../Include/RmlUi/Core/Geometry.h"
 #include "../../Include/RmlUi/Core/PropertyIdSet.h"
+#include "../Core/Layout/LayoutDetails.h"
 #include "SVGCache.h"
 
 namespace Rml {
 
 RMLUI_RTTI_Define(ElementSVG)
 
-unsigned long ElementSVG::internal_id_counter = 0;
-
 ElementSVG::ElementSVG(const String& tag) : Element(tag) {}
 ElementSVG::~ElementSVG()
 {
 	handle.reset();
+	previous_handle.reset();
 }
 
 bool ElementSVG::GetIntrinsicDimensions(Vector2f& dimensions, float& ratio)
 {
 	EnsureSourceLoaded();
 
-	dimensions = handle ? handle->intrinsic_dimensions : Vector2f(0);
+	const bool has_width = HasAttribute("width");
+	const bool has_height = HasAttribute("height");
 
-	if (HasAttribute("width"))
+	dimensions = Vector2f(0);
+	awaiting_dimensions = false;
+	if (handle && !handle->GetIntrinsicDimensions(dimensions))
+	{
+		if (dimensions == Vector2f(0) && previous_handle)
+			previous_handle->GetIntrinsicDimensions(dimensions);
+		awaiting_dimensions = !(has_width && has_height);
+		if (awaiting_dimensions)
+			RequestUpdate();
+	}
+
+	if (has_width)
 	{
 		dimensions.x = GetAttribute<float>("width", 0);
 	}
-	if (HasAttribute("height"))
+	if (has_height)
 	{
 		dimensions.y = GetAttribute<float>("height", 0);
 	}
@@ -39,11 +52,31 @@ bool ElementSVG::GetIntrinsicDimensions(Vector2f& dimensions, float& ratio)
 	return true;
 }
 
+void ElementSVG::OnUpdate()
+{
+	Vector2f dimensions;
+	if (awaiting_dimensions && (!handle || handle->GetIntrinsicDimensions(dimensions)))
+	{
+		awaiting_dimensions = false;
+		if (!LayoutDetails::HasFixedSize(GetComputedValues()))
+			DirtyLayout();
+	}
+}
+
+bool ElementSVG::UpdatesEveryFrame() const
+{
+	return awaiting_dimensions;
+}
+
 void ElementSVG::OnRender()
 {
 	EnsureSourceLoaded();
-	if (handle)
-		handle->geometry.Render(GetAbsoluteOffset(BoxArea::Content), handle->texture);
+
+	const Vector2f offset = GetAbsoluteOffset(BoxArea::Content);
+	if (!handle || handle->Render(offset))
+		previous_handle.reset();
+	else if (previous_handle)
+		previous_handle->Render(offset);
 }
 
 void ElementSVG::OnResize()
@@ -94,12 +127,7 @@ void ElementSVG::SetInnerRML(const String& content)
 	if (!source.empty())
 		return;
 
-	// We use CreateString instead of std::to_string to avoid having to create an extra std::string and convert it to Rml::String in case clients use
-	// a non-std string.
-	if (!HasAttribute("rmlui-svgdata-id"))
-		SetAttribute("rmlui-svgdata-id", "svgdata:" + CreateString("%lu", internal_id_counter++));
-
-	svg_data = "" + content;
+	svg_data = content;
 	svg_dirty = true;
 	EnsureSourceLoaded();
 }
@@ -111,14 +139,13 @@ void ElementSVG::EnsureSourceLoaded()
 
 	svg_dirty = false;
 
+	if (handle && handle->IsReady())
+		previous_handle = std::move(handle);
+
 	const bool crop_to_content = HasAttribute("crop-to-content");
 	const auto source = GetAttribute<String>("src", "");
 	if (source.empty())
 	{
-		const auto source_id = GetAttribute<String>("rmlui-svgdata-id", "svgdata:undefined");
-		if (handle)
-			handle.reset(); // The old handle won't be re-used so clear it.
-
 		// Build an svg wrapper tag, copying all but src attribute (expected attributes could be width, height, viewBox, etc.)
 		String svg_element_source = "<svg ";
 		ElementAttributes attrs = GetAttributes();
@@ -135,11 +162,11 @@ void ElementSVG::EnsureSourceLoaded()
 		svg_element_source.append(svg_data);
 		svg_element_source.append("</svg>");
 
-		handle = SVG::SVGCache::GetHandle(source_id, svg_element_source, SVG::SVGCache::Data, this, crop_to_content, BoxArea::Content);
+		handle = SVG::SVGCache::GetHandle(svg_element_source, SVG::SVGCache::Data, this, crop_to_content, BoxArea::Content);
 	}
 	else
 	{
-		handle = SVG::SVGCache::GetHandle(source, source, SVG::SVGCache::File, this, crop_to_content, BoxArea::Content);
+		handle = SVG::SVGCache::GetHandle(source, SVG::SVGCache::File, this, crop_to_content, BoxArea::Content);
 	}
 }
 } // namespace Rml
