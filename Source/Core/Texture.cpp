@@ -16,6 +16,15 @@ Vector2i Texture::GetDimensions() const
 	return {};
 }
 
+bool Texture::HasPendingDimensions() const
+{
+	if (file_index != TextureFileIndex::Invalid)
+		return RenderManagerAccess::HasPendingDimensions(render_manager, file_index);
+	if (callback_index != StableVectorIndex::Invalid)
+		return RenderManagerAccess::HasPendingDimensions(render_manager, callback_index);
+	return false;
+}
+
 Texture::operator bool() const
 {
 	return callback_index != StableVectorIndex::Invalid || file_index != TextureFileIndex::Invalid;

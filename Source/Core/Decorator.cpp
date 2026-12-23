@@ -11,6 +11,12 @@ Decorator::Decorator() {}
 
 Decorator::~Decorator() {}
 
+bool Decorator::HasPendingTextures() const
+{
+	return first_texture.HasPendingDimensions() ||
+		std::any_of(additional_textures.begin(), additional_textures.end(), [](const Texture& texture) { return texture.HasPendingDimensions(); });
+}
+
 int Decorator::AddTexture(Texture texture)
 {
 	if (!texture)

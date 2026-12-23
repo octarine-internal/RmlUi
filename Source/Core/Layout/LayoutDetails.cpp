@@ -102,6 +102,11 @@ void LayoutDetails::BuildBox(Box& box, Vector2f containing_block, Element* eleme
 	BuildBoxSizeAndMargins(box, min_size, max_size, containing_block, element, box_context, replaced_element);
 }
 
+bool LayoutDetails::HasFixedSize(const ComputedValues& computed)
+{
+	return computed.width().type == Style::Width::Length && computed.height().type == Style::Height::Length;
+}
+
 void LayoutDetails::GetMinMaxWidth(float& min_width, float& max_width, const ComputedValues& computed, const Box& box, float containing_block_width)
 {
 	min_width = ResolveValueOr(computed.min_width(), containing_block_width, 0.f);

@@ -22,6 +22,9 @@ private:
 
 	static Vector2i GetDimensions(RenderManager* render_manager, TextureFileIndex texture);
 	static Vector2i GetDimensions(RenderManager* render_manager, StableVectorIndex callback_texture);
+	static bool HasPendingDimensions(RenderManager* render_manager, TextureFileIndex texture);
+	static bool HasPendingDimensions(RenderManager* render_manager, StableVectorIndex callback_texture);
+	static bool SetTextureDimensions(RenderManager* render_manager, TextureHandle handle, Vector2i dimensions);
 
 	static void Render(RenderManager* render_manager, const Geometry& geometry, Vector2f translation, Texture texture, const CompiledShader& shader);
 
@@ -40,6 +43,7 @@ private:
 
 	friend StringList Rml::GetTextureSourceList();
 	friend bool Rml::ReleaseTexture(const String&, RenderInterface*);
+	friend bool Rml::SetTextureDimensions(TextureHandle, Vector2i, RenderInterface*);
 	friend void Rml::ReleaseTextures(RenderInterface*);
 	friend void Rml::ReleaseCompiledGeometry(RenderInterface*);
 	friend void Rml::ReleaseRenderManagers();

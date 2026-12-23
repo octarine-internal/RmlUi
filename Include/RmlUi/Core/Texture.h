@@ -19,6 +19,8 @@ public:
 	Texture() = default;
 
 	Vector2i GetDimensions() const;
+	/// True while the render interface has loaded the texture without knowing its dimensions yet, see Rml::SetTextureDimensions().
+	bool HasPendingDimensions() const;
 
 	explicit operator bool() const;
 	bool operator==(const Texture& other) const;

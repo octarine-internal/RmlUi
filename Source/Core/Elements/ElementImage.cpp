@@ -7,6 +7,7 @@
 #include "../../../Include/RmlUi/Core/StyleSheet.h"
 #include "../../../Include/RmlUi/Core/Texture.h"
 #include "../../../Include/RmlUi/Core/URL.h"
+#include "../Layout/LayoutDetails.h"
 #include "../TextureDatabase.h"
 
 namespace Rml {
@@ -26,6 +27,10 @@ bool ElementImage::GetIntrinsicDimensions(Vector2f& _dimensions, float& _ratio)
 {
 	EnsureSourceLoaded();
 
+	awaiting_dimensions = (rect_source == RectSource::None && texture.HasPendingDimensions());
+	if (awaiting_dimensions)
+		RequestUpdate();
+
 	if (rect_source == RectSource::None)
 	{
 		dimensions = Vector2f(texture.GetDimensions());
@@ -35,9 +40,10 @@ bool ElementImage::GetIntrinsicDimensions(Vector2f& _dimensions, float& _ratio)
 		dimensions = rect.Size();
 	}
 
-	if (dimensions.y > 0)
+	if (dimensions.y > 0 || awaiting_dimensions)
 	{
-		_ratio = dimensions.x / dimensions.y;
+		if (dimensions.y > 0)
+			_ratio = dimensions.x / dimensions.y;
 
 		// Scale intrinsic size based on attributes. CSS properties can in turn override these attributes, see LayoutDetails.
 		auto requested_width = GetAttribute<float>("width", -1);
@@ -48,6 +54,10 @@ bool ElementImage::GetIntrinsicDimensions(Vector2f& _dimensions, float& _ratio)
 			_ratio = requested_width / requested_height;
 			dimensions.x = requested_width;
 			dimensions.y = requested_height;
+		}
+		else if (awaiting_dimensions)
+		{
+			dimensions = Vector2f(Math::Max(requested_width, 0.f), Math::Max(requested_height, 0.f));
 		}
 		else if (requested_height > 0)
 		{
@@ -73,6 +83,21 @@ void ElementImage::EnsureSourceLoaded()
 {
 	if (texture_dirty)
 		LoadTexture();
+}
+
+void ElementImage::OnUpdate()
+{
+	if (awaiting_dimensions && !texture.HasPendingDimensions())
+	{
+		awaiting_dimensions = false;
+		if (!LayoutDetails::HasFixedSize(GetComputedValues()))
+			DirtyLayout();
+	}
+}
+
+bool ElementImage::UpdatesEveryFrame() const
+{
+	return awaiting_dimensions;
 }
 
 void ElementImage::OnRender()
@@ -165,11 +190,13 @@ void ElementImage::GenerateGeometry()
 
 	// Generate the texture coordinates.
 	Vector2f texcoords[2];
+	bool dimensions_pending = false;
 	if (rect_source != RectSource::None)
 	{
 		Vector2f texture_dimensions = Vector2f(Math::Max(texture.GetDimensions(), Vector2i(1)));
 		texcoords[0] = rect.TopLeft() / texture_dimensions;
 		texcoords[1] = rect.BottomRight() / texture_dimensions;
+		dimensions_pending = texture.HasPendingDimensions();
 	}
 	else
 	{
@@ -186,7 +213,7 @@ void ElementImage::GenerateGeometry()
 	if (RenderManager* render_manager = GetRenderManager())
 		geometry = render_manager->MakeGeometry(std::move(mesh));
 
-	geometry_dirty = false;
+	geometry_dirty = dimensions_pending;
 }
 
 bool ElementImage::LoadTexture()

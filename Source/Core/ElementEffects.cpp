@@ -141,6 +141,10 @@ void ElementEffects::ReloadEffectsData()
 				if (!decorator.decorator_data)
 					decorator_data_failed = true;
 
+				// Generate the data again next frame, until all texture dimensions are known.
+				if (decorator.decorator->HasPendingTextures())
+					effects_data_dirty = true;
+
 				// Release old element data after generating new data, so that the decorator can reuse any cache.
 				if (old_data)
 					decorator.decorator->ReleaseElementData(old_data);

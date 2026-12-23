@@ -410,6 +410,21 @@ bool ReleaseTexture(const String& source, RenderInterface* match_render_interfac
 	return result;
 }
 
+bool SetTextureDimensions(TextureHandle handle, Vector2i dimensions, RenderInterface* match_render_interface)
+{
+	if (!core_data || !handle)
+		return false;
+	for (auto& render_manager : core_data->render_managers)
+	{
+		if (!match_render_interface || render_manager.first == match_render_interface)
+		{
+			if (RenderManagerAccess::SetTextureDimensions(render_manager.second.get(), handle, dimensions))
+				return true;
+		}
+	}
+	return false;
+}
+
 void ReleaseCompiledGeometry(RenderInterface* match_render_interface)
 {
 	if (!core_data)

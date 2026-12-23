@@ -32,7 +32,7 @@ void DecoratorTiled::Tile::CalculateDimensions(Texture texture) const
 {
 	if (!tile_data_calculated)
 	{
-		tile_data_calculated = true;
+		tile_data_calculated = !texture.HasPendingDimensions();
 		tile_data = {};
 
 		const Vector2f texture_dimensions(texture.GetDimensions());

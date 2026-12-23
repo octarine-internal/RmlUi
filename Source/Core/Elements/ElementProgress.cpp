@@ -213,6 +213,7 @@ void ElementProgress::GenerateGeometry()
 		Vector2f texture_dimensions = Vector2f(Math::Max(texture.GetDimensions(), Vector2i(1)));
 		texcoords[0] = rect.TopLeft() / texture_dimensions;
 		texcoords[1] = rect.BottomRight() / texture_dimensions;
+		geometry_dirty = texture.HasPendingDimensions();
 	}
 	else
 	{

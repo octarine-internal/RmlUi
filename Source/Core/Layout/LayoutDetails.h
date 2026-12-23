@@ -47,6 +47,9 @@ public:
 	/// @param[in] box_context The formatting context in which the box is generated.
 	static void BuildBox(Box& box, Vector2f containing_block, Element* element, BuildBoxMode box_context = BuildBoxMode::Block);
 
+	// Returns true if the element's width and height are set to fixed lengths, so that its intrinsic dimensions do not affect its size.
+	static bool HasFixedSize(const ComputedValues& computed);
+
 	// Retrieves the minimum and maximum width from an element's computed values.
 	static void GetMinMaxWidth(float& min_width, float& max_width, const ComputedValues& computed, const Box& box, float containing_block_width);
 

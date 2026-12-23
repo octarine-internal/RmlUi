@@ -50,6 +50,10 @@ public:
 	void EnsureSourceLoaded();
 
 protected:
+	/// Waits for the dimensions of a texture that is still being loaded.
+	void OnUpdate() override;
+	bool UpdatesEveryFrame() const override;
+
 	/// Renders the image.
 	void OnRender() override;
 
@@ -86,6 +90,8 @@ private:
 	Texture texture;
 	// True if we need to refetch the texture's source from the element's attributes.
 	bool texture_dirty;
+	// True if the layout used the texture's dimensions before they were known.
+	bool awaiting_dimensions = false;
 	// A factor which scales the intrinsic dimensions based on the dp-ratio and image scale.
 	float dimensions_scale;
 	// The element's computed intrinsic dimensions. If either of these values are set to -1, then

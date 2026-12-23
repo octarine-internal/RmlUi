@@ -48,7 +48,8 @@ public:
 	virtual void ReleaseGeometry(CompiledGeometryHandle geometry) = 0;
 
 	/// Called by RmlUi when a texture is required by the library.
-	/// @param[out] texture_dimensions The dimensions of the loaded texture, which must be set by the application.
+	/// @param[out] texture_dimensions The dimensions of the loaded texture. Leave at zero if they are not known yet, and submit them later using
+	/// Rml::SetTextureDimensions().
 	/// @param[in] source The application-defined image source, joined with the path of the referencing document.
 	/// @return An application-specified handle identifying the texture, or zero if it could not be loaded.
 	virtual TextureHandle LoadTexture(Vector2i& texture_dimensions, const String& source) = 0;

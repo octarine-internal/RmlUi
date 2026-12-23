@@ -43,6 +43,25 @@ TextureHandle CallbackTextureDatabase::GetHandle(RenderManager* render_manager, 
 	return EnsureLoaded(render_manager, render_interface, callback_index).texture_handle;
 }
 
+bool CallbackTextureDatabase::HasPendingDimensions(RenderManager* render_manager, RenderInterface* render_interface, StableVectorIndex callback_index)
+{
+	return EnsureLoaded(render_manager, render_interface, callback_index).dimensions_pending;
+}
+
+bool CallbackTextureDatabase::SetDimensions(TextureHandle handle, Vector2i dimensions)
+{
+	bool found = false;
+	texture_list.for_each([&](CallbackTextureEntry& texture) {
+		if (texture.texture_handle == handle)
+		{
+			texture.dimensions = dimensions;
+			texture.dimensions_pending = false;
+			found = true;
+		}
+	});
+	return found;
+}
+
 auto CallbackTextureDatabase::EnsureLoaded(RenderManager* render_manager, RenderInterface* render_interface, StableVectorIndex callback_index)
 	-> CallbackTextureEntry&
 {
@@ -55,6 +74,7 @@ auto CallbackTextureDatabase::EnsureLoaded(RenderManager* render_manager, Render
 			data.texture_handle = {};
 			data.dimensions = {};
 		}
+		data.dimensions_pending = (data.texture_handle && data.dimensions == Vector2i());
 	}
 	return data;
 }
@@ -72,6 +92,7 @@ void CallbackTextureDatabase::ReleaseAllTextures(RenderInterface* render_interfa
 			render_interface->ReleaseTexture(texture.texture_handle);
 			texture.texture_handle = {};
 			texture.dimensions = {};
+			texture.dimensions_pending = false;
 		}
 	});
 }
@@ -112,6 +133,7 @@ FileTextureDatabase::FileTextureEntry FileTextureDatabase::LoadTextureEntry(Rend
 		result.load_texture_failed = true;
 		Rml::Log::Message(Rml::Log::LT_WARNING, "Could not load texture: %s", source.c_str());
 	}
+	result.dimensions_pending = (result.texture_handle && result.dimensions == Vector2i());
 	return result;
 }
 
@@ -139,6 +161,26 @@ Vector2i FileTextureDatabase::GetDimensions(RenderInterface* render_interface, T
 {
 	RMLUI_ASSERT(size_t(index) < texture_list.size());
 	return EnsureLoaded(render_interface, index).dimensions;
+}
+
+bool FileTextureDatabase::HasPendingDimensions(RenderInterface* render_interface, TextureFileIndex index)
+{
+	RMLUI_ASSERT(size_t(index) < texture_list.size());
+	return EnsureLoaded(render_interface, index).dimensions_pending;
+}
+
+bool FileTextureDatabase::SetDimensions(TextureHandle handle, Vector2i dimensions)
+{
+	for (FileTextureEntry& texture : texture_list)
+	{
+		if (texture.texture_handle == handle)
+		{
+			texture.dimensions = dimensions;
+			texture.dimensions_pending = false;
+			return true;
+		}
+	}
+	return false;
 }
 
 void FileTextureDatabase::GetSourceList(StringList& source_list) const

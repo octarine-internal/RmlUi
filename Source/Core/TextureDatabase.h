@@ -18,6 +18,9 @@ public:
 
 	Vector2i GetDimensions(RenderManager* render_manager, RenderInterface* render_interface, StableVectorIndex callback_index);
 	TextureHandle GetHandle(RenderManager* render_manager, RenderInterface* render_interface, StableVectorIndex callback_index);
+	bool HasPendingDimensions(RenderManager* render_manager, RenderInterface* render_interface, StableVectorIndex callback_index);
+
+	bool SetDimensions(TextureHandle handle, Vector2i dimensions);
 
 	size_t size() const;
 
@@ -29,6 +32,7 @@ private:
 		TextureHandle texture_handle = {};
 		Vector2i dimensions;
 		bool load_failed = false;
+		bool dimensions_pending = false;
 	};
 
 	CallbackTextureEntry& EnsureLoaded(RenderManager* render_manager, RenderInterface* render_interface, StableVectorIndex callback_index);
@@ -45,6 +49,9 @@ public:
 
 	TextureHandle GetHandle(RenderInterface* render_interface, TextureFileIndex index);
 	Vector2i GetDimensions(RenderInterface* render_interface, TextureFileIndex index);
+	bool HasPendingDimensions(RenderInterface* render_interface, TextureFileIndex index);
+
+	bool SetDimensions(TextureHandle handle, Vector2i dimensions);
 
 	void GetSourceList(StringList& source_list) const;
 
@@ -56,6 +63,7 @@ private:
 		TextureHandle texture_handle = {};
 		Vector2i dimensions;
 		bool load_texture_failed = false;
+		bool dimensions_pending = false;
 	};
 
 	FileTextureEntry LoadTextureEntry(RenderInterface* render_interface, const String& source);
