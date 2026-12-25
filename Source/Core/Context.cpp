@@ -635,6 +635,11 @@ bool Context::ProcessMouseButtonDown(int button_index, int key_modifier_state)
 
 	if (button_index == 0)
 	{
+		// A press whose release never came is over. Added to its chain, the elements would be listed twice, and an element's
+		// detachment only removes it once.
+		if (!active_chain.empty())
+			ResetActiveChain();
+
 		Element* new_focus = hover;
 
 		// Set the currently hovered element to focus if it isn't already the focus.

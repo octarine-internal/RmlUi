@@ -746,3 +746,78 @@ TEST_CASE("Element.AnchoredTextOutsideViewport")
 	document->Close();
 	TestsShell::ShutdownShell();
 }
+
+TEST_CASE("Element.PressAfterLostRelease")
+{
+	const String document_rml = R"(
+<rml>
+<head>
+	<title>Test</title>
+	<link type="text/rcss" href="/assets/rml.rcss"/>
+	<style>
+		body {
+			left: 0;
+			top: 0;
+			width: 400px;
+			height: 400px;
+		}
+		div {
+			height: 100px;
+		}
+	</style>
+</head>
+<body>
+	<div id="first"/>
+	<div id="second"/>
+</body>
+</rml>
+)";
+
+	Context* context = TestsShell::GetContext();
+	REQUIRE(context);
+
+	ElementDocument* document = context->LoadDocumentFromMemory(document_rml);
+	REQUIRE(document);
+	document->Show();
+	TestsShell::RenderLoop();
+
+	Element* first = document->GetElementById("first");
+	Element* second = document->GetElementById("second");
+	REQUIRE(first);
+	REQUIRE(second);
+
+	// The release of the first press never arrives, such as when another window takes it.
+	context->ProcessMouseMove(50, 50, 0);
+	context->ProcessMouseButtonDown(0, 0);
+	REQUIRE(context->GetHoverElement() == first);
+	REQUIRE(first->IsPseudoClassSet("active"));
+
+	SUBCASE("The next press ends the previous one")
+	{
+		context->ProcessMouseMove(50, 150, 0);
+		context->ProcessMouseButtonDown(0, 0);
+		REQUIRE(context->GetHoverElement() == second);
+		CHECK(!first->IsPseudoClassSet("active"));
+		CHECK(second->IsPseudoClassSet("active"));
+
+		context->ProcessMouseButtonUp(0, 0);
+		CHECK(!second->IsPseudoClassSet("active"));
+	}
+
+	SUBCASE("A pressed element that is removed is not touched by the release")
+	{
+		context->ProcessMouseButtonDown(0, 0);
+		CHECK(first->IsPseudoClassSet("active"));
+
+		// Kept alive here to see what the release does to it. Normally the element is destroyed by now.
+		ElementPtr removed = first->GetParentNode()->RemoveChild(first);
+		REQUIRE(removed);
+		REQUIRE(removed->IsPseudoClassSet("active"));
+
+		context->ProcessMouseButtonUp(0, 0);
+		CHECK(removed->IsPseudoClassSet("active"));
+	}
+
+	document->Close();
+	TestsShell::ShutdownShell();
+}
